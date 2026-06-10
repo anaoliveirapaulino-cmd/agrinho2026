@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Agro Dash - Concurso de Programação</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #e8f5e9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #2e7d32;
+        }
+
+        header h1 {
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        header p {
+            font-size: 14px;
+            font-style: italic;
+            color: #1b5e20;
+        }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 450px;
+            background: linear-gradient(to bottom, #87CEEB 60%, #4caf50 60%);
+            border: 4px solid #2e7d32;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: border-color 0.2s;
+        }
+
+        /* Cenário de Fundo */
+        .sky-decor {
+            position: absolute;
+            opacity: 0.6;
+        }
+        #sun { right: 50px; top: 10%; font-size: 50px; }
+        #panel1 { left: 80px; top: 48%; font-size: 30px; }
+        #tree1 { left: 250px; top: 45%; font-size: 35px; }
+        #tree2 { right: 180px; top: 45%; font-size: 35px; }
+
+        /* Pista de Corrida */
+        #road {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 150px;
+            background-color: #795548;
+            border-top: 5px solid #fff;
+        }
+
+        /* Personagem (Trator) */
+        #player {
+            position: absolute;
+            bottom: 20px;
+            left: 60px;
+            width: 60px;
+            height: 50px;
+            font-size: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        /* Elementos Dinâmicos (Coletáveis e Obstáculos) */
+        .game-object {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            font-size: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        /* Interface UI */
+        #ui-layer {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            z-index: 20;
+        }
+
+        .ui-box {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid #81c784;
+        }
+
+        /* Telas de Menu Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 30;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .overlay h2 {
+            color: #81c784;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .overlay p {
+            margin-bottom: 20px;
+            max-width: 550px;
+            line-height: 1.5;
+            font-size: 16px;
+        }
+
+        .btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 15px;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Eco-Agro Dash</h1>
+        <p>"Agro forte, futuro sustentável: equilíbrio entre produção e meio ambiente"</p>
+    </header>
+
+    <div id="game-container">
+        <div id="sun" class="sky-decor">☀️</div>
+        <div id="panel1" class="sky-decor"> solar ☀️</div>
+        <div id="tree1" class="sky-decor">🌳</div>
+        <div id="tree2" class="sky-decor">🌳</div>
+
+        <div id="road"></div>
+        <div id="player">🚜</div>
+
+        <div id="ui-layer">
+            <div class="ui-box">Produção Consciente: <span id="score">0</span> pts</div>
+            <div class="ui-box">Equilíbrio Ecológico: <span id="lives">❤️❤️❤️</span></div>
+        </div>
+
+        <div id="start-screen" class="overlay">
+            <h2>Desafio Agro Sustentável</h2>
+            <p>Comande o trator da colheita tecnológica e equilibre a balança do nosso futuro!</p>
+            
+            <div class="legend">
+                <div><strong>Recolha (Alimentos):</strong> 🌾 Trigo | 🌽 Milho | 🍎 Maçã</div>
+                <div><strong>Desvie (Obstáculos Terrestres - Pule!):</strong> ⚠️ Alerta de Desmatamento</div>
+                <div><strong>Desvie (Obstáculos Aéreos - Não Pule!):</strong> 💨 Nuvem de Poluição</div>
+            </div>
+            <br>
+            <p><em>Comando: Pressione a tecla <strong>ESPAÇO</strong> ou <strong>Seta para Cima</strong> para Saltar.</em></p>
+            <button class="btn" onclick="startGame()">Iniciar Corrida</button>
+        </div>
+
+        <div id="game-over-screen" class="overlay hidden">
+            <h2>Fim da Linha!</h2>
+            <p>O impacto ambiental superou a produção e a colheita foi interrompida.</p>
+            <h3 style="font-size: 24px; color: #ffeb3b; margin-bottom: 20px;">Pontuação Final: <span id="final-score">0</span></h3>
+            <button class="btn" onclick="resetGame()">Recomeçar Safra</button>
+        </div>
+    </div>
+
+    <script>
+        const player = document.getElementById('player');
+        const gameContainer = document.getElementById('game-container');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreEl = document.getElementById('final-score');
+
+        // Configurações mecânicas
+        let gameActive = false;
+        let score = 0;
+        let lives = 3;
+        let gameObjects = [];
+        let gameSpeed = 6;
+        let spawnTimer = 0;
+        
+        // Física de Pulo
+        const floorY = 20; 
+        let playerY = floorY;
+        let jumpVelocity = 0;
+        let isJumping = false;
+        const gravity = 0.6;
+
+        // Cadastro de Itens e Obstáculos
+        const objectPool = [
+            { icon: '🌾', type: 'good', position: 'low' },
+            { icon: '🌽', type: 'good', position: 'low' },
+            { icon: '🍎', type: 'good', position: 'low' },
+            { icon: '⚠️', type: 'bad', position: 'low' },  // Obstáculo no chão
+            { icon: '💨', type: 'bad', position: 'high' }  // Obstáculo no ar
+        ];
+
+        // Escuta comandos do teclado
+        document.addEventListener('keydown', function(event) {
+            if ((event.code === 'Space' || event.code === 'ArrowUp') && !isJumping && gameActive) {
+                isJumping = true;
+                jumpVelocity = 13; // Força do pulo
+            }
+        });
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            gameActive = true;
+            score = 0;
+            lives = 3;
+            gameSpeed = 6;
+            gameObjects = [];
+            spawnTimer = 0;
+            playerY = floorY;
+            player.style.bottom = playerY + 'px';
+            
+            scoreEl.textContent = score;
+            updateLivesUI();
+            
+            document.querySelectorAll('.game-object').forEach(el => el.remove());
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateLivesUI() {
+            livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+        }
+
+        // Loop principal (60fps)
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // 1. Controle do pulo do Trator
+            if (isJumping) {
+                playerY += jumpVelocity;
+                jumpVelocity -= gravity;
+
+                if (playerY <= floorY) {
+                    playerY = floorY;
+                    isJumping = false;
+                    jumpVelocity = 0;
+                }
+                player.style.bottom = playerY + 'px';
+            }
+
+            // 2. Criação controlada de obstáculos e alimentos
+            spawnTimer++;
+            if (spawnTimer > 80) { 
+                spawnObject();
+                spawnTimer = 0;
+                if (gameSpeed < 14) gameSpeed += 0.25; // Dificuldade progressiva
+            }
+
+            // 3. Atualização de posições e detecção de colisões
+            for (let i = gameObjects.length - 1; i >= 0; i--) {
+                let obj = gameObjects[i];
+                obj.x -= gameSpeed;
+                obj.element.style.left = obj.x + 'px';
+
+                // Caixas de Colisão Simples (AABB)
+                let playerX = 60;
+                let playerWidth = 50;
+                
+                // Verifica proximidade horizontal
+                if (obj.x > playerX && obj.x < (playerX + playerWidth)) {
+                    // Verifica proximidade vertical baseada na altura real do objeto
+                    if (Math.abs(playerY - obj.y) < 35) {
+                        handleCollision(obj, i);
+                        continue;
+                    }
+                }
+
+                // Remove se sumir da tela à esquerda
+                if (obj.x < -50) {
+                    obj.element.remove();
+                    gameObjects.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function spawnObject() {
+            const proto = objectPool[Math.floor(Math.random() * objectPool.length)];
+            const element = document.createElement('div');
+            element.className = 'game-object';
+            element.textContent = proto.icon;
+            
+            // Determina a altura baseada no tipo do obstáculo
+            let heightY = floorY;
+            if (proto.position === 'high') {
+                heightY = floorY + 80; // Altura perfeita para passar por baixo
+            }
+
+            element.style.left = '800px';
+            element.style.bottom = heightY + 'px';
+            gameContainer.appendChild(element);
+
+            gameObjects.push({
+                element: element,
+                x: 800,
+                y: heightY,
+                type: proto.type
+            });
+        }
+
+        function handleCollision(obj, index) {
+            obj.element.remove();
+            gameObjects.splice(index, 1);
+
+            if (obj.type === 'good') {
+                score += 15;
+                scoreEl.textContent = score;
+                scoreEl.style.color = '#ffeb3b';
+                setTimeout(() => scoreEl.style.color = '#fff', 250);
+            } else {
+                // Colisão com Obstáculo
+                lives--;
+                updateLivesUI();
+                
+                // Feedback visual de dano ambiental
+                gameContainer.style.borderColor = '#f44336';
+                gameContainer.style.background = '#ffcdd2';
+                setTimeout(() => {
+                    gameContainer.style.borderColor = '#2e7d32';
+                    gameContainer.style.background = 'linear-gradient(to bottom, #87CEEB 60%, #4caf50 60%)';
+                }, 200);
+
+                if (lives <= 0) {
+                    gameActive = false;
+                    finalScoreEl.textContent = score;
+                    gameOverScreen.classList.remove('hidden');
+                }
+            }
+        }
+
+        function resetGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
